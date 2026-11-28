@@ -17,7 +17,14 @@ const UserProfileContent = () => {
       .then(setUserPosts);
   }, [id]);
 
-  return <Profile name={`${userName}'s`} desc={`Prompts shared by ${userName}.`} data={userPosts} />;
+  return (
+    <Profile
+      name={`${userName}'s`}
+      desc={`Prompts shared by ${userName}.`}
+      data={userPosts}
+      onDeleted={(postId) => setUserPosts((posts) => posts.filter((p) => p._id !== postId))}
+    />
+  );
 };
 
 const UserProfile = () => (

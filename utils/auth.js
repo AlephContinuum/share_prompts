@@ -19,6 +19,19 @@ const makeUsername = (profile) => {
   return username;
 };
 
+/**
+ * Admins are listed by email in the ADMIN_EMAILS environment variable
+ * (comma-separated), so no email address is stored in the code or on GitHub.
+ */
+export const isAdminEmail = (email) => {
+  if (!email) return false;
+  const admins = (process.env.ADMIN_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  return admins.includes(email.trim().toLowerCase());
+};
+
 export const authOptions = {
   providers: [
     GoogleProvider({
@@ -40,11 +53,15 @@ export const authOptions = {
           console.error("JWT user lookup failed:", error.message); // retried on next request
         }
       }
+      // Re-checked on every request, so removing an email from ADMIN_EMAILS takes effect right away
+      token.isAdmin = isAdminEmail(token.email);
       return token;
     },
 
     async session({ session, token }) {
       if (token?.id) session.user.id = token.id;
+      // Only used to show admin buttons in the UI; the server re-checks before acting
+      session.user.isAdmin = Boolean(token?.isAdmin);
       return session;
     },
 
@@ -76,6 +93,16 @@ export const authOptions = {
 export const getSessionUserId = async () => {
   const session = await getServerSession(authOptions);
   return session?.user?.id ?? null;
+};
+
+/**
+ * Returns { id, isAdmin } for the logged-in user, or null.
+ * Admin status is checked against ADMIN_EMAILS on the server, never taken from the browser.
+ */
+export const getSessionUser = async () => {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) return null;
+  return { id: session.user.id, isAdmin: isAdminEmail(session.user.email) };
 };
 
 export const unauthorized = () => new Response("You must be signed in", { status: 401 });

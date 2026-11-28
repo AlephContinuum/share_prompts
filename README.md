@@ -36,6 +36,8 @@ Next.js route handlers (server)
 
 - Every write endpoint checks the **server-side session** (`getServerSession`). The creator of a prompt comes
   from the session, never from the request body, and only the owner can edit or delete a prompt.
+- **Admin moderation:** accounts listed in the `ADMIN_EMAILS` environment variable can delete any prompt.
+  Admin status is checked on the server on every request, and no admin email is stored in the code.
 - AI endpoints need sign-in, are **rate-limited per user**, cap prompt length, and only accept models from
   a server-side allow-list, so a client can't pick an expensive model.
 - Public API responses include only `username` and `image` for creators, not email addresses.

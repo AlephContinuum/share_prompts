@@ -35,7 +35,7 @@ const PrivacyPage = () => (
       <p>
         Prompts and tags you post are public: anyone visiting the site can read them. Likes are stored so
         each user can like a prompt once. You can edit or delete your own prompts at any time from your
-        profile.
+        profile. The site admin may remove prompts that are spam, offensive or otherwise inappropriate.
       </p>
     </Section>
 

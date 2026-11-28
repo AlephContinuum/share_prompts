@@ -2,7 +2,7 @@ import { isValidObjectId } from "mongoose";
 
 import Prompt from "@models/prompts";
 import { connectToDB } from "@utils/database";
-import { getSessionUserId, unauthorized, forbidden } from "@utils/auth";
+import { getSessionUserId, getSessionUser, unauthorized, forbidden } from "@utils/auth";
 
 const notFound = () => new Response("Prompt not found", { status: 404 });
 
@@ -45,8 +45,8 @@ export const PATCH = async (request, { params }) => {
 };
 
 export const DELETE = async (request, { params }) => {
-  const userId = await getSessionUserId();
-  if (!userId) return unauthorized();
+  const user = await getSessionUser();
+  if (!user) return unauthorized();
 
   const { id } = await params;
   if (!isValidObjectId(id)) return notFound();
@@ -55,8 +55,11 @@ export const DELETE = async (request, { params }) => {
     await connectToDB();
     const existingPrompt = await Prompt.findById(id);
     if (!existingPrompt) return notFound();
-    if (existingPrompt.creator.toString() !== userId) return forbidden();
+    // The owner can delete their own prompt; an admin can delete anyone's (moderation)
+    const isOwner = existingPrompt.creator?.toString() === user.id;
+    if (!isOwner && !user.isAdmin) return forbidden();
 
+    if (!isOwner) console.log(`Admin ${user.id} deleted prompt ${id}`);
     await existingPrompt.deleteOne();
     return new Response("Prompt deleted successfully", { status: 200 });
   } catch (error) {

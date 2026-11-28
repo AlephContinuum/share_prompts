@@ -6,10 +6,10 @@ import PromptCard from "./promptCard";
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const PromptCardList = ({ data, handleTagClick }) => (
+const PromptCardList = ({ data, handleTagClick, onDeleted }) => (
   <div className='mt-10 prompt_layout'>
     {data.map((post) => (
-      <PromptCard key={post._id} post={post} handleTagClick={handleTagClick} />
+      <PromptCard key={post._id} post={post} handleTagClick={handleTagClick} onDeleted={onDeleted} />
     ))}
   </div>
 );
@@ -90,7 +90,11 @@ const Feed = () => {
       ) : visible.length === 0 ? (
         <p className='mt-10 text-sm text-gray-500'>No prompts found.</p>
       ) : (
-        <PromptCardList data={visible} handleTagClick={handleTagClick} />
+        <PromptCardList
+          data={visible}
+          handleTagClick={handleTagClick}
+          onDeleted={(id) => setAllPosts((posts) => posts.filter((p) => p._id !== id))}
+        />
       )}
     </section>
   );

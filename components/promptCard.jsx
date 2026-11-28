@@ -21,12 +21,15 @@ const timeAgo = (date) => {
   return `${Math.floor(s / size)}${label} ago`;
 };
 
-const PromptCard = ({ post, handleEdit, handleDelete, handleTagClick }) => {
+const PromptCard = ({ post, handleEdit, handleDelete, handleTagClick, onDeleted }) => {
   const { data: session } = useSession();
   const pathName = usePathname();
   const router = useRouter();
   const userId = session?.user?.id;
+  const isAdmin = Boolean(session?.user?.isAdmin);
+  const isOwner = Boolean(userId && userId === post.creator?._id);
 
+  const [deleting, setDeleting] = useState(false);
   const [copied, setCopied] = useState(false);
   const [likes, setLikes] = useState(post.likes?.length ?? 0);
   const [liked, setLiked] = useState(Boolean(userId && post.likes?.includes(userId)));
@@ -47,6 +50,20 @@ const PromptCard = ({ post, handleEdit, handleDelete, handleTagClick }) => {
     navigator.clipboard.writeText(post.prompt);
     setCopied(true);
     setTimeout(() => setCopied(false), 3000);
+  };
+
+  const handleAdminDelete = async () => {
+    const name = post.creator?.username ?? "this user";
+    if (!confirm(`Delete this prompt by ${name}? This cannot be undone.`)) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/prompt/${post._id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error(await res.text());
+      onDeleted(post._id);
+    } catch (err) {
+      alert(err.message || "Could not delete the prompt");
+      setDeleting(false);
+    }
   };
 
   const handleLike = async () => {
@@ -118,7 +135,7 @@ const PromptCard = ({ post, handleEdit, handleDelete, handleTagClick }) => {
         </Link>
       </div>
 
-      {userId === post.creator?._id && pathName === "/profile" && (
+      {isOwner && pathName === "/profile" && (
         <div className='mt-3 flex-center gap-4 border-t border-gray-100 pt-3'>
           <p className='font-inter text-sm green_gradient cursor-pointer' onClick={handleEdit}>
             Edit
@@ -126,6 +143,21 @@ const PromptCard = ({ post, handleEdit, handleDelete, handleTagClick }) => {
           <p className='font-inter text-sm orange_gradient cursor-pointer' onClick={handleDelete}>
             Delete
           </p>
+        </div>
+      )}
+
+      {/* Admins can remove anyone else's prompt (moderation). The server re-checks admin status. */}
+      {isAdmin && !isOwner && onDeleted && (
+        <div className='mt-3 flex items-center justify-between border-t border-gray-100 pt-3'>
+          <span className='rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-500'>Admin</span>
+          <button
+            type='button'
+            onClick={handleAdminDelete}
+            disabled={deleting}
+            className='text-sm font-semibold text-red-600 hover:underline disabled:opacity-50'
+          >
+            {deleting ? "Deleting..." : "Delete"}
+          </button>
         </div>
       )}
     </div>
