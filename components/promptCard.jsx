@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
@@ -31,6 +31,20 @@ const PromptCard = ({ post, handleEdit, handleDelete, handleTagClick, onDeleted 
 
   const [deleting, setDeleting] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  // "Show more" only appears when the prompt is actually longer than 6 lines
+  const textRef = useRef(null);
+  const [expanded, setExpanded] = useState(false);
+  const [overflowing, setOverflowing] = useState(false);
+  useEffect(() => {
+    const el = textRef.current;
+    if (!el || expanded) return; // measure only while clamped
+    const check = () => setOverflowing(el.scrollHeight > el.clientHeight + 1);
+    check();
+    const observer = new ResizeObserver(check); // re-check when the card width changes
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [post.prompt, expanded]);
   const [likes, setLikes] = useState(post.likes?.length ?? 0);
   const [liked, setLiked] = useState(Boolean(userId && post.likes?.includes(userId)));
 
@@ -112,15 +126,34 @@ const PromptCard = ({ post, handleEdit, handleDelete, handleTagClick, onDeleted 
         </button>
       </div>
 
-      <p className='my-4 font-satoshi text-sm text-gray-700 whitespace-pre-wrap break-words'>{post.prompt}</p>
+      {/* Long prompts are cut to 6 lines so cards stay a similar size; "Show more" reveals the rest */}
       <p
-        className='font-inter text-sm blue_gradient cursor-pointer'
+        ref={textRef}
+        className={`mt-4 font-satoshi text-sm text-gray-700 whitespace-pre-wrap break-words ${
+          expanded ? "" : "line-clamp-6"
+        }`}
+      >
+        {post.prompt}
+      </p>
+      {(overflowing || expanded) && (
+        <button
+          type='button'
+          onClick={() => setExpanded((e) => !e)}
+          className='mt-1 self-start text-xs font-semibold text-gray-500 hover:text-gray-800'
+          aria-expanded={expanded}
+        >
+          {expanded ? "Show less" : "Show more"}
+        </button>
+      )}
+      <p
+        className='mt-4 mb-4 font-inter text-sm blue_gradient cursor-pointer'
         onClick={() => handleTagClick && handleTagClick(tag)}
       >
         #{tag}
       </p>
 
-      <div className='mt-4 flex items-center justify-between border-t border-gray-100 pt-3 text-sm'>
+      {/* mt-auto pushes the like / run / Try it bar to the bottom, so it lines up across a row */}
+      <div className='mt-auto flex items-center justify-between border-t border-gray-100 pt-3 text-sm'>
         <button
           type='button'
           onClick={handleLike}

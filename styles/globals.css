@@ -228,12 +228,13 @@
 }
 
 /* Cards wrap in centered rows: each card is 280-360px wide, so phones get 1 per row,
-   tablets 2, desktops 3. (The Playground's own grid overrides the card width.) */
+   tablets 2, desktops 3. Cards in a row share the same height (align-items: stretch).
+   (The Playground's own grid overrides the card width.) */
 .prompt_layout {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  align-items: flex-start;
+  align-items: stretch;
   width: 100%;
   max-width: calc(3 * 360px + 2 * 1.5rem);
   margin-left: auto;
@@ -247,6 +248,9 @@
   flex: 1 1 280px;
   max-width: 360px;
   min-width: 0; /* let a long username shrink (it is cut off with "…") instead of widening the card */
+  /* Column layout so the like / Try it bar can sit at the bottom of every card */
+  display: flex;
+  flex-direction: column;
 }
 
 /* Feed Component (the search box inside stays at max-w-xl) */
