@@ -42,9 +42,8 @@ const PrivacyPage = () => (
     <Section title='AI features'>
       <p>
         When you use the Playground or &ldquo;Improve with AI&rdquo;, the text of your prompt is sent to
-        third-party AI providers to generate answers. Depending on the models selected, these can include
-        Groq, Google Gemini, NVIDIA, Verda, OpenAI and DeepSeek. Their own privacy policies apply to that
-        text.
+        AI providers to generate answers. Depending on the models selected, these can include Amazon
+        Bedrock (AWS), Groq, Google Gemini and NVIDIA. Their own privacy policies apply to that text.
       </p>
       <p>
         Playground answers are not saved by PromptLab; only a count of how many times a prompt was run is

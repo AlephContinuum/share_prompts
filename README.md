@@ -15,7 +15,7 @@ Amazon Bedrock (Converse API) · Tailwind CSS · deployable on AWS Amplify
   (A, B, C...) so it can't favour a model it recognises, including itself.
 - **Improve with AI**: rewrites a draft prompt with a role, output format and constraints, and suggests tags.
 - **Community feed**: create, edit and delete prompts, like them, sort by newest or most liked, and search.
-- **Multi-provider AI layer** (`lib/llm.js`): Amazon Bedrock, Groq, Google Gemini, NVIDIA, Verda (Kimi), OpenAI and DeepSeek behind one
+- **Multi-provider AI layer** (`lib/llm.js`): Amazon Bedrock, Groq, Google Gemini and NVIDIA behind one
   `generate()` call. Every provider with credentials is enabled at once; with none, a mock mode runs
   with no API key.
 
@@ -28,7 +28,7 @@ Browser (React client components)
 Next.js route handlers (server)
    ├── /api/prompt/*         CRUD + likes      ──► MongoDB Atlas (Mongoose)
    ├── /api/ai/run           parallel models + judge ─┐
-   ├── /api/ai/suggest       improve + tag           ├─► lib/llm.js ──► Bedrock / Groq / Gemini / NVIDIA / Verda / OpenAI / DeepSeek
+   ├── /api/ai/suggest       improve + tag           ├─► lib/llm.js ──► Bedrock / Groq / Gemini / NVIDIA
    └── /api/auth/*           NextAuth (Google)       ┘
 ```
 
@@ -52,8 +52,7 @@ npm run dev               # http://localhost:3000
 ```
 
 Without any AI key the app runs in **mock mode** with fake answers, so the UI can be tried end to end.
-For real answers, set any of `GROQ_API_KEY` or `GEMINI_API_KEY` (free tiers), `NVIDIA_API_KEY`, `VERDA_API_KEY`,
-`OPENAI_API_KEY`, `DEEPSEEK_API_KEY` or the
+For real answers, set any of `GROQ_API_KEY`, `GEMINI_API_KEY` or `NVIDIA_API_KEY` (free tiers) or the
 `BEDROCK_*` variables. See `.env.example` for model lists and the optional `JUDGE_MODEL` / `UTILITY_MODEL`.
 
 ## Deploying on AWS Amplify
@@ -63,9 +62,13 @@ For real answers, set any of `GROQ_API_KEY` or `GEMINI_API_KEY` (free tiers), `N
 2. Add environment variables: `MONGODB_URI`, `GOOGLE_ID`, `GOOGLE_CLIENT_SECRET`, `NEXTAUTH_SECRET`,
    `NEXTAUTH_URL` (your Amplify URL), `BEDROCK_ENABLED=true`, `BEDROCK_REGION`, `BEDROCK_MODELS`, plus any
    other provider keys you use. Amplify reserves `AWS_*` names, which is why the app reads `BEDROCK_*`.
-3. Give the app an **IAM compute role** with `bedrock:InvokeModel` on the models you use
-   (App settings → IAM roles → Compute role).
-4. In the Bedrock console, enable access to the models listed in `BEDROCK_MODELS`.
+3. Create an IAM role that `amplify.amazonaws.com` can assume, with the policy in
+   [`aws/bedrock-invoke-policy.json`](aws/bedrock-invoke-policy.json) (trust policy:
+   [`aws/amplify-trust-policy.json`](aws/amplify-trust-policy.json)), and attach it under
+   App settings → IAM roles → **Compute role**. The server then calls Bedrock with temporary
+   credentials from that role, so no AWS keys are stored anywhere.
+4. Amazon's own models (Nova) work without a separate access request; just make sure the
+   account has billing set up.
 5. In MongoDB Atlas → Network Access, allow the Amplify servers to connect.
 6. In Google Cloud Console, add `https://<your-amplify-domain>/api/auth/callback/google` as an
    authorized redirect URI.
@@ -80,6 +83,7 @@ app/
 components/        feed, form, promptCard, playground, nav, profile
 lib/llm.js         provider-agnostic LLM layer
 lib/rateLimit.js   per-user rate limiting
+aws/               IAM policies for the Amplify compute role (Bedrock access)
 utils/auth.js      NextAuth config + session helpers
 models/            Mongoose schemas (User, Prompt)
 ```
